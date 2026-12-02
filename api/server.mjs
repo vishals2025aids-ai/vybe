@@ -144,11 +144,17 @@ const server = createServer(async (request, response) => {
   if (isAbsolute(withinDist) || withinDist === '..' || withinDist.startsWith(`..${process.platform === 'win32' ? '\\' : '/'}`)) { response.writeHead(403); return response.end('Forbidden'); }
   try {
     const info = await stat(file);
-    const target = info.isFile() ? file : join(root, 'dist', 'index.html');
+    const target = info.isFile() ? file : join(distRoot, 'index.html');
     response.writeHead(200, { 'content-type': mime[extname(target)] || 'application/octet-stream', 'cache-control': 'no-store' });
     response.end(await readFile(target));
   } catch {
-    response.writeHead(404); response.end('Not found. Run npm run build first.');
+    try {
+      const fallback = join(distRoot, 'index.html');
+      response.writeHead(200, { 'content-type': mime['.html'], 'cache-control': 'no-store' });
+      response.end(await readFile(fallback));
+    } catch {
+      response.writeHead(404); response.end('Not found. Run npm run build first.');
+    }
   }
 });
 
